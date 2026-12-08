@@ -456,7 +456,11 @@ class LLMRunner:
             if self.sonuc is not None:
                 self.sonuc.son_araclar = [nm for (_id, nm, _r) in results]
 
-            # Sonuçları mesaj geçmişine ekle
+            # Sonuçları mesaj geçmişine ekle.
+            # Resim (`user`) mesajları adımın TÜM `tool` cevaplarından SONRA gelir: araya
+            # girerse (`tool A · user · tool B`) OpenAI uyumlu uçların bir kısmı 400 verir
+            # ("tool_calls must be followed by tool messages"). Test: test_arac_turu_mesaj_sirasi.py
+            resimler: list[dict] = []
             for tc_id, tc_name, tc_res in results:
                 if isinstance(tc_res, str) and tc_res.startswith("SCREENSHOT_DATA:"):
                     base64_data = tc_res.split(":", 1)[1]
@@ -466,7 +470,7 @@ class LLMRunner:
                         "name": tc_name,
                         "content": "Ekran görüntüsü alındı.",  # i18n-istisna: LLM'e giden araç sonucu/mesajı — kullanıcı ekranında çizilmez
                     })
-                    messages.append({
+                    resimler.append({
                         "role": "user",
                         "content": [
                             {"type": "text", "text": "İşte ekranım:"},  # i18n-istisna: LLM'e giden araç sonucu/mesajı — kullanıcı ekranında çizilmez
@@ -485,6 +489,7 @@ class LLMRunner:
                         "name": tc_name,
                         "content": dis_icerik.zarfla(tc_name, _scrub_credentials(str(tc_res))),
                     })
+            messages.extend(resimler)
 
             # İptal edilen adım KAYDEDİLMEZ: DEVAM son tutarlı noktadan sürer.
             if self.adim_bildir is not None and not self.cancel_token.is_cancelled:
