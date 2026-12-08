@@ -11,6 +11,17 @@ os.environ.setdefault("YUKI_ANAHTARLIK", "0")
 # yüklenirken okunan değere bakıyor. Bu yüzden test süreci onu kapalı başlatır; ÜRÜN varsayılanı ayrı
 # süreçte, bu ortam olmadan ölçülür (test_atolye_bayrak.py · test_g4_varsayilanlar.py).
 os.environ.setdefault("ATOLYE", "false")
+# Atölye kökü: geliştirici kabuğunda `YUKI_ATOLYE_KOK` tanımlıysa (gerçek atölye klasörü),
+# görev servisini kökü vermeden kuran her test oraya görev/kuyruk dosyası yazardı — `DATA_DIR`
+# geçiciye çevrilse bile ortam değişkeni önce gelir (`gorev._varsayilan_kok`). Süreç boyunca
+# geçici dizine çevrilir; kendi kökünü isteyen test `monkeypatch.setenv` ile üstüne yazar,
+# alt süreç testleri env'i zaten verir. Kapı: test_atolye_kok_yalitim.py
+import atexit  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+_ATOLYE_GECICI = tempfile.mkdtemp(prefix="yuki-test-atolye-")
+atexit.register(shutil.rmtree, _ATOLYE_GECICI, ignore_errors=True)
+os.environ["YUKI_ATOLYE_KOK"] = os.path.join(_ATOLYE_GECICI, "atolye")
 
 import pytest  # noqa: E402
 from httpx import AsyncClient, ASGITransport  # noqa: E402
