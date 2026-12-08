@@ -183,14 +183,35 @@ def _playerctl(cmd: str) -> str:
     return "\n\n".join(out) or "Komut başarıyla çalıştırıldı (çıktı yok)."
 
 
-def _norm_game(s: str) -> str:
+def _oyun_girdisi(deger) -> str:
+    """Araç argümanı → metin. Model oyun adı yerine Steam AppID'sini SAYI olarak da
+    gönderebiliyor (`570`); `.lower()` sayıda çöküyordu. Tam sayı metne çevrilir; başka tür
+    (None, bool, ondalık, liste…) boş metin olur → çağıran anlaşılır hata döner."""
+    if isinstance(deger, bool):
+        return ""
+    if isinstance(deger, int):
+        return str(deger)
+    return deger.strip() if isinstance(deger, str) else ""
+
+
+def _norm_game(s) -> str:
     """Oyun adını eşleştirme için normalize et: küçük harf, alfanümerik + boşluk."""
-    return re.sub(r'[^a-z0-9]+', ' ', s.lower()).strip()
+    return re.sub(r'[^a-z0-9]+', ' ', _oyun_girdisi(s).lower()).strip()
 
 
-def _match_game(query: str):
-    """Oyun adını GAME_REGISTRY'de fuzzy eşleştir → (kanonik_ad, appid) veya None."""
-    q = _norm_game(query)
+def _match_game(query):
+    """Oyun adını GAME_REGISTRY'de fuzzy eşleştir → (kanonik_ad, appid) veya None.
+
+    Yalnız rakamdan oluşan girdi AppID'dir: kayıttaki AppID'lerle birebir eşleşir, ada
+    bulanık eşleşmeye girmez ("2" → "Dota 2" gibi yanlış oyun açılmaz).
+    """
+    ham = _oyun_girdisi(query)
+    if ham.isdigit():
+        for name, appid in GAME_REGISTRY.items():
+            if str(appid) == ham:
+                return name, GAME_REGISTRY[name]
+        return None
+    q = _norm_game(ham)
     if not q:
         return None
     norm = {name: _norm_game(name) for name in GAME_REGISTRY}
@@ -216,7 +237,9 @@ def launch_game(game_name: str) -> str:
     Kullanıcı oyun istemcisinin kendisini ("steam", "lutris", "heroic") isterse
     open_application'a yönlendirir — böylece "Steam'i aç" da çalışır.
     """
-    _q = (game_name or "").lower().strip()
+    _q = _oyun_girdisi(game_name).lower()
+    if not _q:
+        return "Hata: Geçerli bir oyun adı ya da Steam AppID verilmedi."
     # Oyun istemcisi/launcher'ın kendisi mi istendi? → uygulama olarak aç
     if _q in APP_WHITELIST:
         return open_application(_q)
@@ -250,6 +273,8 @@ def update_game(game_name: str) -> str:
     launch_game'in aksine steam://rungameid kullanmaz — Steam bu URI ile
     indirme/güncellemeyi yapar, tamamlanınca oyunu otomatik açmaz.
     """
+    if not _oyun_girdisi(game_name):
+        return "Hata: Geçerli bir oyun adı ya da Steam AppID verilmedi."
     match = _match_game(game_name)
     if not match:
         return (
