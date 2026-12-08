@@ -12,6 +12,7 @@ Endpoint'ler:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timezone
@@ -43,6 +44,18 @@ def require_push() -> None:
             status_code=403,
             detail=M("bildirim.pro-ozelligi"),
         )
+
+
+# Push servisine tek istek için üst sınır. `pywebpush.webpush` senkron `requests.post`'tur ve
+# varsayılanı `timeout=None`: servis yanıt vermezse istek sonsuza dek bekleyebilir.
+PUSH_ZAMAN_ASIMI_SN = 10.0
+
+
+def _push_durum_kodu(e: Exception) -> int | None:
+    """WebPushException → push servisinin HTTP durum kodu (yanıt yoksa None)."""
+    yanit = getattr(e, "response", None)
+    kod = getattr(yanit, "status_code", None)
+    return kod if isinstance(kod, int) else None
 
 
 router = APIRouter(prefix="/api/push", tags=["push"],
@@ -297,19 +310,24 @@ async def send_push_to_all(title: str, body: str, url: str = "/") -> int:
             "keys": {"p256dh": row["p256dh"], "auth": row["auth"]},
         }
         try:
-            webpush(
+            # İş parçacığında + süre sınırıyla: olay döngüsünde çağrılırsa push servisi yanıt
+            # vermediği sürece bütün backend (sohbet, ses soketi, zamanlayıcı) durur.
+            await asyncio.to_thread(
+                webpush,
                 subscription_info=sub_info,
                 data=payload,
                 vapid_private_key=priv_key_path,
                 vapid_claims=VAPID_CLAIMS,
+                timeout=PUSH_ZAMAN_ASIMI_SN,
             )
             sent += 1
         except Exception as e:
-            err_str = str(e)
-            if "410" in err_str or "404" in err_str:
+            # Kalıcı ölü abonelik = yanıtın durum kodu 404/410. Hata METNİNDE "404"/"410"
+            # aramak, uç adresinde ya da başka bir sayıda geçen rakamla yanlış silme yapar.
+            if _push_durum_kodu(e) in (404, 410):
                 dead.append(row["endpoint"])
             else:
-                logger.warning("Push hatası (%s…): %s", row["endpoint"][:40], e)
+                logger.warning("Push hatası (%s…): %s: %s", row["endpoint"][:40], type(e).__name__, e)
 
     now = _now()
     async with aiosqlite.connect(_DB_PATH) as db:
