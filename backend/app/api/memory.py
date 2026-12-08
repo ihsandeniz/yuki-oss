@@ -53,6 +53,27 @@ class AddMemoryRequest(BaseModel):
     importance: float = Field(default=0.8, ge=0.0, le=1.0)
     session_id: str = SESSION_ID
     character_key: Optional[str] = None
+    # Boşsa kategoriden türetilir (`_kapsam_sec`). Servise geçirilmezse varsayılan
+    # 'conversation' olur: elle eklenen kalıcı bilgi "bu konuşmaya ait" sayılır ve
+    # hibrit aramada en düşük kapsam ağırlığını alır.
+    scope: Optional[str] = Field(default=None, pattern="^(conversation|preference|fact|skill)$")
+
+
+# Kategori → kapsam. 'task' için ayrı kapsam yok; elle eklenen görev notu kalıcı bilgi
+# gibi davranır (fact). Konuşma kapsamı yalnız açıkça 'conversation' denirse.
+_KATEGORI_KAPSAM = {
+    "conversation": "conversation",
+    "preference": "preference",
+    "fact": "fact",
+    "task": "fact",
+}
+
+
+def _kapsam_sec(category: str, scope: Optional[str]) -> str:
+    """POST /api/memory kaydının kapsamı: açık scope > kategoriden türetilen > 'fact'."""
+    if scope:
+        return scope
+    return _KATEGORI_KAPSAM.get(category, "fact")
 
 
 class UpdateMemoryRequest(BaseModel):
@@ -296,6 +317,7 @@ async def add_memory(request: Request, req: AddMemoryRequest):
         category=req.category,
         importance=req.importance,
         session_id=req.session_id,
+        scope=_kapsam_sec(req.category, req.scope),
         character_key=_validate_char(req.character_key),
     )
     return {"status": "ok", "id": memory_id}
