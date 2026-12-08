@@ -8,6 +8,7 @@ from pathlib import Path
 
 import asyncpg
 
+import app.config as _cfg
 from app.config import DATABASE_URL
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,12 @@ async def get_pool() -> asyncpg.Pool | None:
             max_size=10,
             command_timeout=30,
             max_inactive_connection_lifetime=3600,
+            # Oturum günü kullanıcının günü olsun: sunucu UTC'deyse `CURRENT_DATE`,
+            # `DEFAULT CURRENT_DATE` ve `timestamptz::date` gece yarısından sonra saatlerce
+            # dünü verir (UTC+3'te 00-03). Başlangıç paketiyle gittiği için havuzun
+            # `RESET ALL`'ından sağ çıkar. Saklanan timestamptz değerleri değişmez.
+            # Test: tests/test_db_saat_dilimi.py
+            server_settings={"timezone": _cfg.SCHEDULER_TIMEZONE},
         )
     except Exception as e:
         _pool_fail_at = time.monotonic()
