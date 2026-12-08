@@ -222,16 +222,42 @@ function initLeafletMap() {
     });
   });
 
-  // Geolocation
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      pos => _onGeoSuccess(pos.coords.latitude, pos.coords.longitude),
-      ()  => fetchIPLocation()
-    );
-  } else {
-    fetchIPLocation();
-  }
+  // Konum: sekme açılınca izin İSTENMEZ (test_izin_istekleri.py). İzin önceden verilmişse
+  // sessizce GPS; değilse yaklaşık IP konumu. Gerçek konum yalnız ⌖ düğmesiyle istenir.
+  _konumAcilis();
 }
+
+function _konumAcilis() {
+  const gps = () => navigator.geolocation.getCurrentPosition(
+    pos => _onGeoSuccess(pos.coords.latitude, pos.coords.longitude),
+    ()  => fetchIPLocation()
+  );
+  if (!navigator.geolocation || !navigator.permissions || !navigator.permissions.query) { fetchIPLocation(); return; }
+  navigator.permissions.query({ name: 'geolocation' })
+    .then(d => { if (d.state === 'granted') gps(); else fetchIPLocation(); })
+    .catch(() => fetchIPLocation());
+}
+
+// ⌖ "Konumumu göster" — konum izni yalnız buradan (dokunuş/tık) istenir. Reddedilirse IP konumu kalır.
+window.mapKonumumuGoster = function () {
+  const d = document.getElementById('map-konum-ac');
+  const bildir = a => { if (typeof showToast === 'function') showToast(_mt(a)); };
+  if (!navigator.geolocation) { bildir('harita.konum-desteklenmiyor'); return; }
+  if (d) d.setAttribute('aria-busy', 'true');
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      if (d) d.removeAttribute('aria-busy');
+      _mapLastCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude, city: '' };
+      if (_lmap) _onGeoSuccess(pos.coords.latitude, pos.coords.longitude);
+    },
+    err => {
+      if (d) d.removeAttribute('aria-busy');
+      bildir(err && err.code === 1 ? 'harita.konum-izni-yok' : 'harita.konum-alinamadi');
+      if (_lmap) fetchIPLocation();
+    },
+    { timeout: 10000, maximumAge: 60000 }
+  );
+};
 
 function _onGeoSuccess(lat, lon) {
   if (_userMarker) _lmap.removeLayer(_userMarker);

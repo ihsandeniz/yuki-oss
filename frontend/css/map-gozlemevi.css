@@ -224,7 +224,7 @@
 @media (max-width: 768px) {
   #tab-map.gozlemevi { --mh-ust: 84px; }   /* 8 + iki sıralı kart ~68 + 8 */
   #tab-map.gozlemevi #map-serit { height: auto; display: grid; grid-template-columns: auto minmax(0, 1fr);
-    row-gap: 8px; padding: 8px 56px 8px 0; overflow: hidden; }
+    row-gap: 8px; padding: 8px 104px 8px 0; overflow: hidden; }   /* sağ pay: ⌖ + ⌕ */
   #tab-map.gozlemevi #map-serit .mh-bolum { padding: 0 12px; min-height: 24px; align-items: center; }
   #tab-map.gozlemevi #map-serit .mh-bolum:nth-child(odd) { border-right: 1px solid var(--kenar); }
   #tab-map.gozlemevi #map-serit .mh-bolum:nth-child(even) { border-right: 0; }
@@ -246,6 +246,10 @@
   #tab-map.gozlemevi #map-ara-ac { position: absolute; z-index: calc(var(--mz-bar) + 1); top: calc(var(--mh-kenar) + 8px); right: calc(var(--mh-kenar) + 8px);
     background: none; }
   #tab-map.gozlemevi.ara-acik #map-ara-ac { visibility: hidden; }
+  /* ⌖ konum: ⌕'nin solunda, aynı satırda */
+  #tab-map.gozlemevi #map-konum-ac { position: absolute; z-index: calc(var(--mz-bar) + 1); top: calc(var(--mh-kenar) + 8px); right: calc(var(--mh-kenar) + 8px + 48px);
+    background: none; }
+  #tab-map.gozlemevi.ara-acik #map-konum-ac { visibility: hidden; }
   #tab-map.gozlemevi #map-katman-ac { position: absolute; z-index: var(--mz-bar); right: var(--mh-kenar); bottom: var(--mh-kenar); padding: 0 12px; letter-spacing: .06em; }
   #tab-map.gozlemevi #map-alt-sag { left: var(--mh-kenar); right: auto; bottom: var(--mh-kenar); }
   #tab-map.gozlemevi #map-gorunum { position: static; height: auto; }

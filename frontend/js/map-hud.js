@@ -130,7 +130,7 @@
     var t = tab(), s = document.getElementById('map-sag-ust');
     if (!t || !s || !gorunur()) return;
     var w = 0;
-    ['map-ara-ac', 'map-katman-ac'].forEach(function (id) {
+    ['map-konum-ac', 'map-ara-ac', 'map-katman-ac'].forEach(function (id) {
       var e = document.getElementById(id); if (e) w += e.getBoundingClientRect().width;
     });
     var v = Math.ceil(w + 8 + 16) + 'px';

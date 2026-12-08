@@ -74,7 +74,7 @@
   <link rel="stylesheet" href="/ui/css/map-controls.css?v=4">
   <link rel="stylesheet" href="/ui/css/fontlar-gozlemevi.css?v=1">
   <link rel="stylesheet" href="/ui/css/baslik-gozlemevi.css?v=1">  <!-- sekme başlığı: 8 sekmede tek tarz (11-13) -->  <!-- Fraunces · Figtree · Martian Mono (OFL) — HQ + HARİTA Gözlemevi kullanır -->
-  <link rel="stylesheet" href="/ui/css/map-gozlemevi.css?v=3">  <!-- HARİTA Gözlemevi (A2, 11-13) -->
+  <link rel="stylesheet" href="/ui/css/map-gozlemevi.css?v=4">  <!-- HARİTA Gözlemevi (A2, 11-13) -->
   <script src="/ui/vendor/marked.min.js?v=1"></script>
   <script src="/ui/vendor/dompurify.min.js?v=1"></script>
   <script src="/ui/vendor/prism.min.js?v=1"></script>
@@ -93,9 +93,9 @@
 <link rel="stylesheet" href="/ui/css/gfx.css?v=1">
 <link rel="stylesheet" href="/ui/css/tokens.css?v=8">
 <script src="/ui/js/tema.js?v=6"></script>  <!-- FOUC: CSS sonrası SENKRON -->
-<script src="/ui/js/diller/tr.js?v=102"></script>
+<script src="/ui/js/diller/tr.js?v=103"></script>
 <script src="/ui/js/diller/ja.js?v=5"></script>
-<script src="/ui/js/diller/en.js?v=102"></script>
+<script src="/ui/js/diller/en.js?v=103"></script>
 <script src="/ui/js/dil.js?v=7"></script>  <!-- FOUT: sözlüklerden SONRA, SENKRON -->
 <script src="/ui/js/ozellik.js?v=3"></script>  <!-- bayraklı özelliklerin kapısı (Atölye · Fitnes): SENKRON, girişlerden önce -->
 <link rel="stylesheet" href="/ui/css/temel.css?v=1">
@@ -1480,6 +1480,10 @@
 
   <!-- ② ARA + KATMANLAR (sağ üst; telefonda ⌕ yer kartında, KATMANLAR alt sırada) — GÖRÜNÜM sağ alta indi (11-13) -->
   <div id="map-sag-ust">
+    <!-- ⌖ konum izni yalnız bu düğmeyle (map-engine.js mapKonumumuGoster) — açılışta istenmez -->
+    <button type="button" id="map-konum-ac" class="mh-cam mh-ikon" onclick="mapKonumumuGoster()" data-i18n-aria-label="harita.konumumu-goster" data-i18n-title="harita.konumumu-goster" aria-label="Konumumu göster" title="Konumumu göster">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <button type="button" id="map-ara-ac" class="mh-cam mh-ikon" onclick="mapAraAc()" data-i18n-aria-label="harita.konum-ara-2" data-i18n-title="harita.konum-ara-2" aria-label="Konum ara" title="Konum ara" aria-expanded="false" aria-controls="map-search-bar">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
@@ -1772,7 +1776,7 @@
      `window.AppLock`u sorar, o an tanımlı olmalı. Sonra yüklenirse kilitli
      kurulumda eski AUTH_TOKEN perdesi açılır ve parola hiçbir zaman tutmaz. -->
 <script src="/ui/js/app-lock.js?v=10"></script>
-<script src="/ui/js/core.js?v=61"></script>
+<script src="/ui/js/core.js?v=62"></script>
 <!-- Halka Konsolu küçültme — core.js'ten SONRA (window.girisKucult; "/" core.js'te GirisKonsol.ac çağırır) -->
 <script src="/ui/js/giris-konsol.js?v=1"></script>
 <script src="/ui/js/gorev-serit.js?v=10" defer></script>
@@ -1902,8 +1906,8 @@
 <script src="/ui/vendor/leaflet-1.9.4/leaflet.js?v=1"></script>
 <script src="/ui/vendor/markercluster-1.5.3/leaflet.markercluster.js?v=1"></script>
 <script src="/ui/vendor/maplibre-gl-4/maplibre-gl.js?v=1"></script>
-<script src="/ui/js/map-hud.js?v=4"></script>
-<script src="/ui/js/map-engine.js?v=13"></script>
+<script src="/ui/js/map-hud.js?v=5"></script>
+<script src="/ui/js/map-engine.js?v=14"></script>
 <script src="/ui/js/map-kopru.js?v=1"></script>  <!-- Yuki harita araçları (map_goto/layer/status) — map-engine.js'ten SONRA -->
 
 <script>

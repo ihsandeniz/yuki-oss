@@ -3976,11 +3976,10 @@ if ('serviceWorker' in navigator) {
   if (Notification.permission === 'granted') {
     await _subscribeToPush(false);
   }
-  // Mobil PWA — ilk açılışta bildirim iste
-  else if (Notification.permission === 'default' && window.matchMedia('(max-width: 768px)').matches) {
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') await _subscribeToPush(true);
-  }
+  /* Açılışta izin İSTENMEZ. Eskiden ≤768 px'te sayfa açılır açılmaz bildirim
+     izin isteği yapılıyordu: kullanıcı Yuki'yi görmeden tarayıcının izin kutusunu görüyordu (iOS hareketsiz
+     isteği zaten yok sayar). Yeni izin yalnız HQ › BİLDİRİM "bu cihazı bağla" düğmesinden
+     (window.yukiBildirimBagla). Test: frontend/tests/test_izin_istekleri.py */
 })();
 
 async function _subscribeToPush(isNew) {
