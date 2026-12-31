@@ -25,11 +25,30 @@ jobs:
       - name: Install pip-audit
         run: pip install pip-audit
 
+      # ⏳ SÜRELİ İSTİSNA, tek kimlik: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9).
+      # Açık Pillow'un ImageMath tamsayı bölme/mod işlemlerinde (_imagingmath).
+      # Yuki ImageMath'i hiç kullanmıyor: backend kodunda yok, kutudaki Pillow'a
+      # bağlı paketlerin hiçbirinde yok; Pillow'un kendisi _imagingmath'i yalnız
+      # ImageMath.py'den yüklüyor. Gelen resimler Image.open / convert / ImageOps /
+      # ImageChops'tan geçiyor, bunlar oraya dokunmuyor.
+      # ImageMath koda girerse backend/tests/test_tarama_istisnasi.py kırmızı olur.
+      # Düzeltilmiş Pillow sürümü yok (13.0.0 last_affected). Tarihten sonra bayrak
+      # düşer, tarama yeniden kırmızıya döner: istisna gözden geçirilmeden uzamaz.
+      - name: Tarama istisnaları (süreli)
+        run: |
+          SON=20270228
+          if [ "$(date -u +%Y%m%d)" -le "$SON" ]; then
+            echo "PIP_AUDIT_ISTISNA=--ignore-vuln CVE-2026-137940" >> "$GITHUB_ENV"
+            echo "CVE-2026-137940 $SON'e kadar istisna"
+          else
+            echo "::warning::CVE-2026-137940 istisnasının süresi $SON'de doldu"
+          fi
+
       - name: Run pip-audit (kaynak — requirements)
-        # ignore listesi YOK: PYSEC-2026-597 (nltk) TTS/Coqui'nin transitive
-        # bağımlılığıydı, ADIM 18'de Coqui üründen sökülünce ağaçtan da düştü.
-        # Yeniden girerse tarama bunu yakalasın.
-        run: pip-audit -r backend/requirements.txt
+        # Tek istisna yukarıdaki süreli adımda. PYSEC-2026-597 (nltk) TTS/Coqui'nin
+        # transitive bağımlılığıydı, ADIM 18'de Coqui üründen sökülünce ağaçtan da
+        # düştü. Yeniden girerse tarama bunu yakalasın.
+        run: pip-audit -r backend/requirements.txt $PIP_AUDIT_ISTISNA
 
       # 🔴 MÜŞTERİYE GİDEN KUTU (2026-09-05)
       #
@@ -51,11 +70,11 @@ jobs:
       #                  "No matching distribution found for pywin32==312"
       - name: Run pip-audit (Linux kutusu — müşteriye giden)
         if: always()
-        run: pip-audit --no-deps --disable-pip -r backend/pybundle-kilit.txt
+        run: pip-audit --no-deps --disable-pip -r backend/pybundle-kilit.txt $PIP_AUDIT_ISTISNA
 
       - name: Run pip-audit (Windows kutusu — müşteriye giden)
         if: always()
-        run: pip-audit --no-deps --disable-pip -r backend/pybundle-win-kilit.txt
+        run: pip-audit --no-deps --disable-pip -r backend/pybundle-win-kilit.txt $PIP_AUDIT_ISTISNA
 
       # Kilit dosyası kutunun aynası; boşalır/bozulursa tarama sessizce "0 açık"
       # der. 100 alt sınırı taban ölçümüne göre (Linux 150 · Windows 152 paket).
