@@ -250,6 +250,14 @@ def oturum_kapat(token: str) -> None:
         _oturumlar.pop(token, None)
 
 
+def diger_oturumlari_kapat(korunan: str) -> None:
+    """Parola değişince eski parolayla açılmış oturumlar düşer; yalnız `korunan` kalır."""
+    with _LOCK:
+        for t in list(_oturumlar):
+            if not (korunan and secrets.compare_digest(t, korunan)):
+                _oturumlar.pop(t, None)
+
+
 def tum_oturumlari_kapat() -> None:
     with _LOCK:
         _oturumlar.clear()

@@ -146,8 +146,9 @@ async def parola_kur(request: Request, giris: ParolaKur):
     erişime çevirirdi.
     """
     ip = _istemci_ip(request)
+    degisim = app_lock.kurulu()
 
-    if app_lock.kurulu():
+    if degisim:
         kalan = login_guard.locked_for(login_guard.PASSWORD, ip)
         if kalan > 0:
             raise HTTPException(
@@ -170,8 +171,11 @@ async def parola_kur(request: Request, giris: ParolaKur):
 
     logger.info("Uygulama kilidi kuruldu/değiştirildi.")
     # Çağıranın oturumu bilerek AÇIK bırakılıyor: parolasını değiştiren kullanıcı
-    # kendi ekranından atılmaz. Diğer oturumlar da düşmez — masaüstünde tek
-    # kullanıcı var, "her yerden çıkış" burada karşılığı olmayan bir kavram.
+    # kendi ekranından atılmaz. Diğer oturumlar düşer: parola sızdıysa değiştirmek
+    # eski parolayla açılmış oturumu (ör. ağdaki başka cihaz) da kapatmalı.
+    if degisim:
+        yetki = request.headers.get("authorization", "")
+        app_lock.diger_oturumlari_kapat(yetki[7:] if yetki.startswith("Bearer ") else "")
     return {"ok": True, "kurulu": True}
 
 
