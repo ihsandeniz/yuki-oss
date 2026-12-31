@@ -204,6 +204,10 @@ class GorevKuyrugu:
             except GorevHatasi:
                 continue
             g = d.get("durum")
+            # Koşu kaydı duruyorken bitiş kancası henüz çalışmadı: sonucu kanca yazar ve sırayı
+            # o ilerletir. Burada yazılırsa kanca kaydı bulamaz, sıradaki hiç başlamaz.
+            if g != "kosuyor" and k["gid"] in self.servis._kosan:
+                continue
             if g in ("kosuyor", "durdu", "bitti", "yarim", "hata") and \
                     (g, d.get("neden")) != (k["durum"], k.get("neden")):
                 k["durum"], k["neden"] = g, d.get("neden")

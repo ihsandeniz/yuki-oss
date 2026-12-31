@@ -178,6 +178,83 @@ async def test_h1a_uc_onayli_kayit_sirayla_kosar_ayni_anda_en_cok_bir(kuyruk, se
     assert all(servis.durum(f"deneme/{ad}")["kaynak"] == "yerel" for ad in "abc")
 
 
+def _bitis_penceresinde(servis, gid, islem):
+    """`islem`'i görev `durum.json`'a sonucunu yazdıktan SONRA, bitiş kancasından ÖNCE çalıştırır.
+    `call_soon` görevin kendi adımında çağrılır, kanca görev bitince sıraya girer: sıra hep bu."""
+    asil = servis._iz
+
+    def _iz(g, olay, **ek):
+        asil(g, olay, **ek)
+        if g == gid and olay == "son":
+            asyncio.get_running_loop().call_soon(islem)
+    servis._iz = _iz
+
+
+async def test_bitis_penceresinde_liste_sirayi_durdurmaz(kuyruk, servis, kok):
+    """Arayüz yoklaması (`liste` → `_esitle`) kancadan önce sonucu görürse kanca kaydı bulamıyor,
+    sıradaki hiç başlamıyordu. `test_h1a`'nın ara ara 10 sn'de bitmemesinin kök nedeni."""
+    yanit = []
+    for i in range(3):
+        yanit += [_yaz(i), _icerik_akisi(f"iş {i} bitti")]
+    llm = SahteLLM(yanit)
+    goruldu = []
+    _bitis_penceresinde(servis, "deneme/a",
+                        lambda: goruldu.append(_durum(kuyruk, q[0])["durum"]))
+    with patch("app.services.llm_router.get_router", return_value=llm.router()):
+        q = [_oner(kuyruk, ad)["id"] for ad in ("a", "b", "c")]
+        for x in q:
+            _onayla(kuyruk, x)
+        await _bekle(lambda: all(k["durum"] == "bitti" for k in kuyruk.liste()), 5,
+                     "pencerede liste sonrası sıra ilerlemedi")
+    assert goruldu == ["kosuyor"], "pencere ölçülmedi ya da kayıt kancadan önce değişti"
+    assert [o["id"] for o in _olaylar(kok) if o["olay"] == "baslat"] == q
+    assert [o["id"] for o in _olaylar(kok) if o["olay"] == "son"] == q, "kanca kaydı bulamadı"
+
+
+async def test_bitis_penceresinde_onay_ikinci_is_baslatmaz_sira_surer(kuyruk, servis, kok):
+    """Pencerede gelen onay işi başlatmaz: görev bitmiş sayılsa da kanca henüz çalışmadı.
+    Sırayı kanca ilerletir, onaylanan iş kaybolmaz."""
+    llm = SahteLLM([_yaz(0), _icerik_akisi("a bitti"), _yaz(1), _icerik_akisi("b bitti")])
+    donen = []
+    _bitis_penceresinde(servis, "deneme/a", lambda: donen.append(_onayla(kuyruk, b)["durum"]))
+    with patch("app.services.llm_router.get_router", return_value=llm.router()):
+        a, b = _oner(kuyruk, "a")["id"], _oner(kuyruk, "b")["id"]
+        _onayla(kuyruk, a)
+        await _bekle(lambda: all(k["durum"] == "bitti" for k in kuyruk.liste()), 5,
+                     "pencerede onaylanan iş koşmadı")
+    assert donen == ["sirada"]
+    assert [o["id"] for o in _olaylar(kok) if o["olay"] == "baslat"] == [a, b]
+    assert not [o for o in _olaylar(kok) if o["olay"] == "baslatilamadi"]
+
+
+async def test_durdu_kaydi_yoklanmadan_devamla_bitince_sira_ilerler(kuyruk, servis):
+    """DEVAM sonrası kimse `liste` çağırmazsa kayıt `durdu` kalır; kanca onu da bulmalı."""
+    llm = SahteLLM([_asili(), _icerik_akisi("a bitti"), _icerik_akisi("b bitti")])
+    with patch("app.services.llm_router.get_router", return_value=llm.router()):
+        a, b = _oner(kuyruk, "a")["id"], _oner(kuyruk, "b")["id"]
+        _onayla(kuyruk, a)
+        _onayla(kuyruk, b)
+        await llm.bekle(1)
+        await servis.durdur("deneme/a")
+        with yerel_baglam():
+            await servis.devam("deneme/a", onay=True)
+        await llm.bekle(3)
+        await servis.bekle("deneme/b", 5)
+    assert _durum(kuyruk, a)["durum"] == "bitti" and _durum(kuyruk, b)["durum"] == "bitti"
+
+
+async def test_kanca_calismazsa_esitleme_kaydi_toparlar(kuyruk, servis):
+    """`_temizle` bitiş kaydını okuyamazsa kanca çağrılmaz; kayıt `kosuyor`da asılı kalmamalı."""
+    llm = SahteLLM([_icerik_akisi("a bitti")])
+    with patch("app.services.llm_router.get_router", return_value=llm.router()):
+        servis._bitis_kancalari.clear()
+        a = _oner(kuyruk, "a")["id"]
+        _onayla(kuyruk, a)
+        await servis.bekle("deneme/a", 5)
+        await asyncio.sleep(0.01)
+    assert _durum(kuyruk, a)["durum"] == "bitti"
+
+
 async def test_servis_kapisi_kuyruk_kapisindan_bagimsiz(servis):
     """Kuyruğun kendi kapısı kaçsa bile servis ikinci görevi koşturmaz (çift kapı)."""
     llm = SahteLLM([_asili()])
